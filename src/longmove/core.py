@@ -31,7 +31,7 @@ class ProgressData:
     _LINE_PATTERN: tp.ClassVar[re.Pattern[str]] = re.compile(
         r"""
         ^\s*
-        (?P<bytes>[\d,]+)\s+
+        (?P<bytes>[\d,]+)B?\s+  # rsync >= 3.5 appends a "B" unit suffix
         (?P<pct>\d+)%\s+
         (?P<speed>\S+)\s+
         (?P<time_remaining>\S+)

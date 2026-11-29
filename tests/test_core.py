@@ -78,6 +78,29 @@ def test_progress_from_rsync_line():
             total=33839,
             total_known=False,
         ),
+        # Newer rsync (e.g. 3.5.2) appends a "B" suffix to the byte count.
+        "\r         32,768B   0%       0B/s    0:00:00  \r": P(
+            file_path=fn,
+            bytes_=32_768,
+            pct=0,
+            speed="0B/s",
+            time_remaining="0:00:00",
+            transfer_num=None,
+            to_send=None,
+            total=None,
+            total_known=False,
+        ),
+        "1,238,099B 100%    150KB/s    0:00:08  (xfr#5, to-chk=169/396)": P(
+            file_path=fn,
+            bytes_=1_238_099,
+            pct=100,
+            speed="150KB/s",
+            time_remaining="0:00:08",
+            transfer_num=5,
+            to_send=169,
+            total=396,
+            total_known=True,
+        ),
     }
 
     for line, expected in line_to_expected.items():
