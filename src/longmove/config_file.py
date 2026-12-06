@@ -53,7 +53,8 @@ class ConfigFile:
         d = dict(tomlkit.parse(toml))
         d["config_location"] = config_location
         # Although d['sites'] appears to be a dict, it is actually a toml table object.
-        d["sites"] = {k: Site.from_serializable_dict(v) for k, v in d["sites"].items()}
+        sites = dict(d["sites"])
+        d["sites"] = {k: Site.from_serializable_dict(v) for k, v in sites.items()}
         return cls(**d)
 
     @classmethod
