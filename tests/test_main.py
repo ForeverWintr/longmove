@@ -10,16 +10,19 @@ from longmove import util
 from longmove.config_file import ConfigFile
 
 
-def test_register(tmp_path: Path, basic_config: ConfigFile) -> None:
-    runner = CliRunner()
+def test_register_site(tmp_path: Path, basic_config: ConfigFile) -> None:
+    runner = CliRunner(catch_exceptions=False)
 
-    file = tmp_path / "test.txt"
-    file.write_text("")
-    args = f"register {file}"
+    args = "register site --server fake_url --remote-dir /a/b/c"
 
     result = runner.invoke(main.cli, args.split())
 
-    assert result.exit_code == 0
+    assert result.exit_code == 0, result.output
+
+    args = "register site --server fake_url --remote-dir a/b/c"
+
+    result = runner.invoke(main.cli, args.split())
+    assert result.exit_code == 2
 
 
 def test_configure(basic_config: ConfigFile) -> None:

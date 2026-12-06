@@ -94,11 +94,17 @@ def register(config_file: ConfigFile) -> None:
 
 
 @register.command()
+@click.pass_context
 @click.option("-s", "--server", help="Url of server to send to.")
 @click.option(
-    "-r", "--remote_dir", help="Absolute path of directory on server.", type=Path
+    "-r", "--remote-dir", help="Absolute path of directory on server.", type=Path
 )
-def site(server: str, remote_dir: Path):
+def site(ctx: click.Context, server: str, remote_dir: Path):
+    if not remote_dir.is_absolute():
+        raise click.UsageError(
+            f"{remote_dir!s}: Remote dir should be absolute (start at /)", ctx
+        )
+
     print(f"{server=}, {remote_dir=}")
 
 
