@@ -24,6 +24,16 @@ class Site:
     server_url: str
     remote_dir: Path
 
+    # AGENT: add tests for this method.
+    @classmethod
+    def from_serializable_dict(cls, d: dict[str, str]) -> tp.Self:
+        return cls(
+            name=d["name"],
+            server_url=d["server_url"],
+            remote_dir=Path(d["remote_dir"]),
+        )
+
+    # AGENT: add tests for this method.
     def to_serializable_dict(self) -> dict[str, str]:
         return {
             "name": self.name,
@@ -43,7 +53,7 @@ class ConfigFile:
         d = dict(tomlkit.parse(toml))
         d["config_location"] = config_location
         # Although d['sites'] appears to be a dict, it is actually a toml table object.
-        d["sites"] = dict(d["sites"])
+        d["sites"] = {k: Site.from_serializable_dict(v) for k, v in d["sites"].items()}
         return cls(**d)
 
     @classmethod

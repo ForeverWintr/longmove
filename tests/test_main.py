@@ -8,6 +8,7 @@ from longmove import core
 from longmove import main
 from longmove import util
 from longmove.config_file import ConfigFile
+from longmove.config_file import Site
 
 
 def test_register_site(tmp_path: Path, basic_config: ConfigFile) -> None:
@@ -19,7 +20,9 @@ def test_register_site(tmp_path: Path, basic_config: ConfigFile) -> None:
 
     assert result.exit_code == 0, result.output
     cf = ConfigFile.from_file(basic_config.config_location)
-    assert cf.sites == {}
+    assert cf.sites == {
+        "test": Site(name="test", server_url="fake_url", remote_dir=Path("/a/b/c"))
+    }
 
     args = "register site test --server fake_url --remote-dir a/b/c"
 
