@@ -49,22 +49,20 @@ def test_register_site_existing(tmp_path: Path, basic_config: ConfigFile) -> Non
 
 def test_configure(basic_config: ConfigFile) -> None:
     runner = CliRunner()
-    result = runner.invoke(main.cli, ["configure"], input="name\nroot")
+    result = runner.invoke(main.cli, ["configure"])
     assert result.exit_code == 0
 
     conf = ConfigFile.from_file(basic_config.config_location)
-    assert conf.remote_name == "name"
-    assert conf.remote_root == "root"
+    assert conf.version == 1
 
     # Make sure this works when config file doesn't exist.
     basic_config.config_location.unlink()
 
-    result = runner.invoke(main.cli, ["configure"], input="name\nroot")
+    result = runner.invoke(main.cli, ["configure"])
     assert result.exit_code == 0
 
     conf = ConfigFile.from_file(basic_config.config_location)
-    assert conf.remote_name == "name"
-    assert conf.remote_root == "root"
+    assert conf.version == 1
 
 
 def test_send_surfaces_rsync_error(
