@@ -7,6 +7,7 @@ from longmove import constants
 from longmove import core
 from longmove import util
 from longmove.config_file import ConfigFile
+from longmove.config_file import Site
 from longmove.config_file import get_default_config_path
 
 
@@ -95,17 +96,32 @@ def register(config_file: ConfigFile) -> None:
 
 @register.command()
 @click.pass_context
+@click.argument("name")
 @click.option("-s", "--server", help="Url of server to send to.")
 @click.option(
     "-r", "--remote-dir", help="Absolute path of directory on server.", type=Path
 )
-def site(ctx: click.Context, server: str, remote_dir: Path):
+@config_option
+def site(
+    ctx: click.Context,
+    name: str,
+    server: str,
+    remote_dir: Path,
+    config_file: ConfigFile,
+):
     if not remote_dir.is_absolute():
         raise click.UsageError(
             f"{remote_dir!s}: Remote dir should be absolute (start at /)", ctx
         )
 
-    print(f"{server=}, {remote_dir=}")
+    site = Site(name=name, server_url=server, remote_dir=remote_dir)
+    try:
+        config_file.register_site(site)
+    except KeyError as e:
+        raise click.UsageError(e) from e
+
+    config_file.to_file()
+    click.echo(f"Added {site.name} to {config_file.config_location!s}", err=True)
 
 
 @cli.command()
