@@ -37,12 +37,14 @@ def test_register_site_existing(tmp_path: Path, basic_config: ConfigFile) -> Non
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 0, result.output
 
-    # Attempt to register the same site twice. Prompts for input?
+    # Attempt to register the same site twice fails unless overwrite is passed.
     args = "register site test --server fake_url2 --remote-dir /a/b/c"
     result = runner.invoke(main.cli, args.split())
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 2, result.output
 
-    assert 0
+    args = "register site test --server fake_url2 --remote-dir /a/b/c --overwrite"
+    result = runner.invoke(main.cli, args.split())
+    assert result.exit_code == 0, result.output
 
 
 def test_configure(basic_config: ConfigFile) -> None:

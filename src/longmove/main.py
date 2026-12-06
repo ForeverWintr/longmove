@@ -101,12 +101,16 @@ def register(config_file: ConfigFile) -> None:
 @click.option(
     "-r", "--remote-dir", help="Absolute path of directory on server.", type=Path
 )
+@click.option(
+    "--overwrite", help="Overwrite an existing site with this name.", is_flag=True
+)
 @config_option
 def site(
     ctx: click.Context,
     name: str,
     server: str,
     remote_dir: Path,
+    overwrite: bool,
     config_file: ConfigFile,
 ):
     if not remote_dir.is_absolute():
@@ -116,7 +120,7 @@ def site(
 
     site = Site(name=name, server_url=server, remote_dir=remote_dir)
     try:
-        config_file.register_site(site)
+        config_file.register_site(site, overwrite=overwrite)
     except KeyError as e:
         raise click.UsageError(e) from e
 

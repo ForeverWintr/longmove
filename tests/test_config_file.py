@@ -6,13 +6,11 @@ from longmove import config_file
 def test_to_from_toml(tmp_path: Path) -> None:
     out = tmp_path / "config.toml"
     c = config_file.ConfigFile(
-        remote_name="remote.server",
-        remote_root="/offload",
-        path_map=[
-            (Path("/tmp/foo"), Path("foo")),
-            (Path("/tmp/foo2"), Path("foo2")),
-        ],
         config_location=out,
+        sites={
+            "1": config_file.Site("1", "url", Path("dir")),
+            "2": config_file.Site("2", "ur2l", Path("dir2")),
+        },
     )
 
     c.to_file()
