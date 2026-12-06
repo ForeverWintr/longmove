@@ -27,14 +27,14 @@ config_option = click.option(
 
 
 @cli.command()
-@click.option(
-    "--server",
-    help="The remote server url",
-)
-@click.option(
-    "--remote-root",
-    help="The root directory on the server in which to store offloaded files",
-)
+# @click.option(
+# "--server",
+# help="The remote server url",
+# )
+# @click.option(
+# "--remote-root",
+# help="The root directory on the server in which to store offloaded files",
+# )
 @click.option(
     "--config-file",
     type=Path,
@@ -44,8 +44,8 @@ config_option = click.option(
     envvar=constants.CONFIG_ENV_VAR,
 )
 def configure(
-    server: str | None,
-    remote_root: str | None,
+    # server: str | None,
+    # remote_root: str | None,
     config_file: Path,
 ) -> None:
     """Create or update a longmove config file"""
@@ -53,39 +53,53 @@ def configure(
         cf = ConfigFile.from_file(config_file)
     except FileNotFoundError:
         cf = ConfigFile()
+    else:
+        click.echo("Config file is up to date")
+        return
 
-    if server is None:
-        server = click.prompt(
-            text="Please enter a server URL",
-            show_default=True,
-            default=cf.remote_name,
-        )
+    # if server is None:
+    # server = click.prompt(
+    # text="Please enter a server URL",
+    # show_default=True,
+    # default=cf.remote_name,
+    # )
 
-    if remote_root is None:
-        remote_root = click.prompt(
-            text="Please specify the server directory to use",
-            show_default=True,
-            default=cf.remote_root,
-        )
-    c = ConfigFile(
-        config_location=config_file,
-        remote_name=server,
-        remote_root=remote_root,
-    )
-    c.to_file()
+    # if remote_root is None:
+    # remote_root = click.prompt(
+    # text="Please specify the server directory to use",
+    # show_default=True,
+    # default=cf.remote_root,
+    # )
+    # c = ConfigFile(
+    # config_location=config_file,
+    # remote_name=server,
+    # remote_root=remote_root,
+    # )
+
+    # Create the config dir if it doesn't exist.
+    cf.config_location.parent.mkdir(parents=True, exist_ok=True)
+    cf.to_file()
     click.echo(f"Wrote config file at {config_file}")
 
 
-@cli.command()
-@click.argument("path", type=util.LocalPath())
+@cli.group()
 @config_option
-def register(path: Path, config_file: ConfigFile) -> None:
-    """Register a file to be offloaded."""
-    remote = config_file.register(path)
-    config_file.to_file()
+def register(config_file: ConfigFile) -> None:
+    """Add a site, directory, or file."""
+    # remote = config_file.register(path)
+    # config_file.to_file()
 
-    click.echo(f"Registered {path.name} to:")
-    click.echo(f"remote:{remote}")
+    # click.echo(f"Registered {path.name} to:")
+    # click.echo(f"remote:{remote}")
+
+
+@register.command()
+@click.option("-s", "--server", help="Url of server to send to.")
+@click.option(
+    "-r", "--remote_dir", help="Absolute path of directory on server.", type=Path
+)
+def site(server: str, remote_dir: Path):
+    print(f"{server=}, {remote_dir=}")
 
 
 @cli.command()

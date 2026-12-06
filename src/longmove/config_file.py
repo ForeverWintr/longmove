@@ -12,21 +12,26 @@ import tomlkit
 @functools.cache
 def get_default_config_path() -> Path:
     dist = metadata.distribution("longmove")
-    base = platformdirs.site_config_path(appname=dist.name)
+    base = platformdirs.user_config_path(appname=dist.name)
     return base / "longmove.toml"
 
 
 @dataclasses.dataclass(frozen=True)
+class Site:
+    name: str
+    server_url: str
+    server_dir: Path
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
 class ConfigFile:
     config_location: Path = field(default_factory=get_default_config_path)
-    remote_name: str = ""
-    remote_root: str = ""
-    path_map: list[tuple[Path, Path]] = field(default_factory=list)
+    version: int = 1
+    sites: list[Site] = field(default_factory=list)
 
     @classmethod
     def from_toml(cls, toml: str, config_location: Path) -> tp.Self:
         d = dict(tomlkit.parse(toml))
-        d["path_map"] = [(Path(a), Path(b)) for a, b in d["path_map"]]
         d["config_location"] = config_location
         return cls(**d)
 
@@ -37,7 +42,6 @@ class ConfigFile:
     def to_toml(self) -> str:
         d = dataclasses.asdict(self)
         d.pop("config_location")
-        d["path_map"] = [(str(a), str(b)) for a, b in self.path_map]
         return tomlkit.dumps(d)
 
     def to_file(self) -> None:
