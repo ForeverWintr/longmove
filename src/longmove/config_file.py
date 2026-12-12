@@ -42,8 +42,7 @@ class Site:
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
 class ConfigFile:
-    # AGENT: can this default be removed?
-    config_location: Path = field(default_factory=get_default_config_path)
+    config_location: Path
     version: int = 1
     sites: dict[str, Site] = field(default_factory=dict)
 
