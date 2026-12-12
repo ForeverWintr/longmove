@@ -37,8 +37,6 @@ config_option = click.option(
     envvar=constants.CONFIG_ENV_VAR,
 )
 def configure(
-    # server: str | None,
-    # remote_root: str | None,
     config_file: Path,
 ) -> None:
     """Create or update a longmove config file"""
