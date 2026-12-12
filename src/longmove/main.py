@@ -57,7 +57,6 @@ def configure(
 
 
 @cli.group()
-@config_option
 def register() -> None:
     """Add a site, directory, or file."""
 

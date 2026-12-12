@@ -46,7 +46,7 @@ def test_configfile(tmp_path: Path) -> None:
         lc(tmp_path / "doesntexist")
 
     exists = tmp_path / "config.toml"
-    cf = ConfigFile(exists)
+    cf = ConfigFile(config_location=exists)
     cf.to_file()
 
     assert lc(exists) == cf
