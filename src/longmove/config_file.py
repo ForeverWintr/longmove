@@ -32,7 +32,6 @@ class Site:
             remote_dir=Path(d["remote_dir"]),
         )
 
-    # AGENT: add tests for this method.
     def to_serializable_dict(self) -> dict[str, str]:
         return {
             "name": self.name,

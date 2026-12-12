@@ -23,6 +23,25 @@ def test_site_from_serializable_dict_missing_key(missing: str) -> None:
         config_file.Site.from_serializable_dict(d)
 
 
+def test_site_to_serializable_dict() -> None:
+    site = config_file.Site("mysite", "user@host", Path("/data/files"))
+
+    d = site.to_serializable_dict()
+
+    assert d == {
+        "name": "mysite",
+        "server_url": "user@host",
+        "remote_dir": "/data/files",
+    }
+    assert all(isinstance(v, str) for v in d.values())
+
+
+def test_site_serializable_dict_round_trip() -> None:
+    site = config_file.Site("mysite", "user@host", Path("relative/dir"))
+
+    assert config_file.Site.from_serializable_dict(site.to_serializable_dict()) == site
+
+
 def test_to_from_toml(tmp_path: Path) -> None:
     out = tmp_path / "config.toml"
     c = config_file.ConfigFile(
