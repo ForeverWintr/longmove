@@ -47,9 +47,9 @@ def test_register_site_existing(tmp_path: Path, basic_config: ConfigFile) -> Non
     assert result.exit_code == 0, result.output
 
 
-def test_configure(basic_config: ConfigFile) -> None:
+def test_config_create(basic_config: ConfigFile) -> None:
     runner = CliRunner()
-    result = runner.invoke(main.cli, ["configure"])
+    result = runner.invoke(main.cli, ["config", "create"])
     assert result.exit_code == 0
 
     conf = ConfigFile.from_file(basic_config.config_location)
@@ -58,11 +58,24 @@ def test_configure(basic_config: ConfigFile) -> None:
     # Make sure this works when config file doesn't exist.
     basic_config.config_location.unlink()
 
-    result = runner.invoke(main.cli, ["configure"])
+    result = runner.invoke(main.cli, ["config", "create"])
     assert result.exit_code == 0
 
     conf = ConfigFile.from_file(basic_config.config_location)
     assert conf.version == 1
+
+
+def test_config_show(basic_config: ConfigFile) -> None:
+    runner = CliRunner()
+    result = runner.invoke(main.cli, ["config", "show"])
+    assert result.exit_code == 0, result.output
+    assert result.output == basic_config.config_location.read_text()
+
+    # Without a config file, show fails and points at `config create`.
+    basic_config.config_location.unlink()
+    result = runner.invoke(main.cli, ["config", "show"])
+    assert result.exit_code == 2
+    assert "config create" in result.output
 
 
 def test_send_surfaces_rsync_error(

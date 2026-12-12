@@ -1,3 +1,4 @@
+import functools
 from pathlib import Path
 
 import click
@@ -15,21 +16,6 @@ CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
 
 @click.group(context_settings=CONTEXT_SETTINGS)
 @click.option("-v", "--verbose", count=True, help="display debug output")
-def cli(verbose: int) -> None:
-    util.configure_logging(verbose)
-
-
-config_option = click.option(
-    "--config-file",
-    type=util.LongmoveConfig(),
-    default=get_default_config_path(),
-    help="Path to a config file to use",
-    show_default=True,
-    envvar=constants.CONFIG_ENV_VAR,
-)
-
-
-@cli.command()
 @click.option(
     "--config-file",
     type=Path,
@@ -38,10 +24,35 @@ config_option = click.option(
     help="Path to a config file to use",
     envvar=constants.CONFIG_ENV_VAR,
 )
-def configure(
-    config_file: Path,
-) -> None:
-    """Create or update a longmove config file"""
+@click.pass_context
+def cli(ctx: click.Context, verbose: int, config_file: Path) -> None:
+    util.configure_logging(verbose)
+    # Subcommand contexts inherit obj, so this path is visible to every command.
+    ctx.obj = config_file
+
+
+def pass_config(f):
+    """Load the ConfigFile at the root --config-file path and pass it to the
+    decorated command as the config_file keyword argument.
+    """
+
+    @click.pass_context
+    def new_func(ctx: click.Context, *args, **kwargs):
+        cf = util.LongmoveConfig().convert(ctx.obj, None, ctx)
+        return ctx.invoke(f, *args, config_file=cf, **kwargs)
+
+    return functools.update_wrapper(new_func, f)
+
+
+@cli.group()
+def config() -> None:
+    """Create or view the longmove config file."""
+
+
+@config.command()
+@click.pass_obj
+def create(config_file: Path) -> None:
+    """Create a longmove config file if one doesn't exist"""
     try:
         cf = ConfigFile.from_file(config_file)
     except FileNotFoundError:
@@ -54,6 +65,13 @@ def configure(
     cf.config_location.parent.mkdir(parents=True, exist_ok=True)
     cf.to_file()
     click.echo(f"Wrote config file at {config_file}")
+
+
+@config.command()
+@pass_config
+def show(config_file: ConfigFile) -> None:
+    """Print the contents of the longmove config file"""
+    click.echo(config_file.config_location.read_text(), nl=False)
 
 
 @cli.group()
@@ -71,7 +89,7 @@ def register() -> None:
 @click.option(
     "--overwrite", help="Overwrite an existing site with this name.", is_flag=True
 )
-@config_option
+@pass_config
 def site(
     ctx: click.Context,
     name: str,
@@ -96,7 +114,7 @@ def site(
 
 
 @cli.command()
-@config_option
+@pass_config
 def offload(config_file: ConfigFile) -> None:
     """Transfer tracked files to remote"""
     raise NotImplementedError("WIP")

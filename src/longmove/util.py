@@ -88,10 +88,12 @@ class LongmoveConfig(click.ParamType):
         try:
             return ConfigFile.from_file(Path(value))
         except IOError as e:
-            from longmove.main import configure
+            from longmove.main import config
+            from longmove.main import create
 
             raise click.BadParameter(
-                f"No config file found at {value}. To create one, run {configure.name}"
+                f"No config file found at {value}. To create one, run "
+                f"{config.name} {create.name}"
             ) from e
 
 

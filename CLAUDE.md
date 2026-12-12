@@ -29,10 +29,20 @@ Pre-commit runs ruff (import-sort, lint, format) — see `.pre-commit-config.yam
 The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
 `util.py` / `config_file.py` (support).
 
-- **`main.py`** — the `click` command group `cli`. Subcommands: `configure`
-  (create/update config), `register` (track a file for offload), `offload`
-  (WIP — raises `NotImplementedError`), and `send` (the working transfer path,
-  which calls `trio.run(core.send_with_progress, ...)`).
+- **`main.py`** — the `click` command group `cli`. Subcommands: `config create`
+  / `config show` (create or print the config file), `register site` (add a
+  site to the config), `offload` (WIP — raises `NotImplementedError`), and
+  `send` (the working transfer path, which calls
+  `trio.run(core.send_with_progress, ...)`).
+  - `--config-file` is an option on the root `cli` group only (so it goes before
+    the subcommand: `lm --config-file X config show`). `cli` stores the path on
+    `ctx.obj`, which subcommand contexts inherit.
+  - Commands that need an existing config use the `@pass_config` decorator,
+    which loads it via `util.LongmoveConfig` and passes it as the `config_file`
+    kwarg. `config create` takes the bare path via `@click.pass_obj` instead,
+    since the file may not exist yet.
+  - `-h` works as well as `--help` (`CONTEXT_SETTINGS` on `cli`, inherited by
+    all subcommands).
 
 - **`core.py`** — the rsync engine, fully async under trio.
   - `ProgressData` is a frozen dataclass whose `_LINE_PATTERN` regex parses one
