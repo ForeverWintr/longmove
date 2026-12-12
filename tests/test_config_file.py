@@ -1,6 +1,26 @@
 from pathlib import Path
 
+import pytest
+
 from longmove import config_file
+
+
+def test_site_from_serializable_dict() -> None:
+    d = {"name": "mysite", "server_url": "user@host", "remote_dir": "/data/files"}
+
+    site = config_file.Site.from_serializable_dict(d)
+
+    assert site == config_file.Site("mysite", "user@host", Path("/data/files"))
+    assert isinstance(site.remote_dir, Path)
+
+
+@pytest.mark.parametrize("missing", ["name", "server_url", "remote_dir"])
+def test_site_from_serializable_dict_missing_key(missing: str) -> None:
+    d = {"name": "mysite", "server_url": "user@host", "remote_dir": "/data/files"}
+    del d[missing]
+
+    with pytest.raises(KeyError, match=missing):
+        config_file.Site.from_serializable_dict(d)
 
 
 def test_to_from_toml(tmp_path: Path) -> None:

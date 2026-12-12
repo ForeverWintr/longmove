@@ -24,7 +24,6 @@ class Site:
     server_url: str
     remote_dir: Path
 
-    # AGENT: add tests for this method.
     @classmethod
     def from_serializable_dict(cls, d: dict[str, str]) -> tp.Self:
         return cls(
