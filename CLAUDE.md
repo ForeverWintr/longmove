@@ -62,11 +62,3 @@ The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
   files for exercising rsync), and `trio_path`.
 - `test_rsync_copy` shells out to a real `rsync`, so it must be installed.
 - CLI commands are tested with `click.testing.CliRunner`.
-
-## Wing IDE
-
-This repo is a Wing project (`longmove.wpr`). See `.claude/CLAUDE.md` and
-`.claude/*.md` for the MCP-tool workflow (analysis/testing/review) and the
-version-control invariants that apply when working here — notably: the user
-initiates commits and reviews, and new tracked files are created with
-`create_tracked_file` rather than `Write`.
