@@ -10,8 +10,10 @@ from longmove.config_file import ConfigFile
 from longmove.config_file import Site
 from longmove.config_file import get_default_config_path
 
+CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
 
-@click.group()
+
+@click.group(context_settings=CONTEXT_SETTINGS)
 @click.option("-v", "--verbose", count=True, help="display debug output")
 def cli(verbose: int) -> None:
     util.configure_logging(verbose)
