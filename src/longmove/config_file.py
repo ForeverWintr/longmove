@@ -19,23 +19,36 @@ def get_default_config_path() -> Path:
 
 
 @dataclasses.dataclass(frozen=True)
+class Server:
+    url: str
+    username: str
+
+    @classmethod
+    def from_serializable_dict(cls, d: tp.Mapping[str, str]) -> tp.Self:
+        return cls(url=d["url"], username=d["username"])
+
+    def to_serializable_dict(self) -> dict[str, str]:
+        return {"url": self.url, "username": self.username}
+
+
+@dataclasses.dataclass(frozen=True)
 class Site:
     name: str
-    server_url: str
+    server: Server
     remote_dir: Path
 
     @classmethod
-    def from_serializable_dict(cls, d: dict[str, str]) -> tp.Self:
+    def from_serializable_dict(cls, d: tp.Mapping[str, tp.Any]) -> tp.Self:
         return cls(
             name=d["name"],
-            server_url=d["server_url"],
+            server=Server.from_serializable_dict(d["server"]),
             remote_dir=Path(d["remote_dir"]),
         )
 
-    def to_serializable_dict(self) -> dict[str, str]:
+    def to_serializable_dict(self) -> dict[str, tp.Any]:
         return {
             "name": self.name,
-            "server_url": self.server_url,
+            "server": self.server.to_serializable_dict(),
             "remote_dir": str(self.remote_dir),
         }
 

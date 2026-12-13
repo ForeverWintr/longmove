@@ -8,23 +8,28 @@ from longmove import core
 from longmove import main
 from longmove import util
 from longmove.config_file import ConfigFile
+from longmove.config_file import Server
 from longmove.config_file import Site
 
 
 def test_register_site(tmp_path: Path, basic_config: ConfigFile) -> None:
     runner = CliRunner(catch_exceptions=False)
 
-    args = "register site test --server fake_url --remote-dir /a/b/c"
+    args = "register site test --server fake_url --username me --remote-dir /a/b/c"
 
     result = runner.invoke(main.cli, args.split())
 
     assert result.exit_code == 0, result.output
     cf = ConfigFile.from_file(basic_config.config_location)
     assert cf.sites == {
-        "test": Site(name="test", server_url="fake_url", remote_dir=Path("/a/b/c"))
+        "test": Site(
+            name="test",
+            server=Server(url="fake_url", username="me"),
+            remote_dir=Path("/a/b/c"),
+        )
     }
 
-    args = "register site test --server fake_url --remote-dir a/b/c"
+    args = "register site test --server fake_url --username me --remote-dir a/b/c"
 
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 2
@@ -33,16 +38,16 @@ def test_register_site(tmp_path: Path, basic_config: ConfigFile) -> None:
 def test_register_site_existing(tmp_path: Path, basic_config: ConfigFile) -> None:
     runner = CliRunner(catch_exceptions=False)
 
-    args = "register site test --server fake_url --remote-dir /a/b/c"
+    args = "register site test --server fake_url -u me --remote-dir /a/b/c"
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 0, result.output
 
     # Attempt to register the same site twice fails unless overwrite is passed.
-    args = "register site test --server fake_url2 --remote-dir /a/b/c"
+    args = "register site test --server fake_url2 -u me --remote-dir /a/b/c"
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 2, result.output
 
-    args = "register site test --server fake_url2 --remote-dir /a/b/c --overwrite"
+    args = "register site test --server fake_url2 -u me --remote-dir /a/b/c --overwrite"
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 0, result.output
 

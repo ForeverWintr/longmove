@@ -8,6 +8,7 @@ from longmove import constants
 from longmove import core
 from longmove import util
 from longmove.config_file import ConfigFile
+from longmove.config_file import Server
 from longmove.config_file import Site
 from longmove.config_file import get_default_config_path
 
@@ -83,6 +84,7 @@ def register() -> None:
 @click.pass_context
 @click.argument("name")
 @click.option("-s", "--server", help="Url of server to send to.")
+@click.option("-u", "--username", help="Username on the server.")
 @click.option(
     "-r", "--remote-dir", help="Absolute path of directory on server.", type=Path
 )
@@ -94,6 +96,7 @@ def site(
     ctx: click.Context,
     name: str,
     server: str,
+    username: str,
     remote_dir: Path,
     overwrite: bool,
     config_file: ConfigFile,
@@ -103,7 +106,11 @@ def site(
             f"{remote_dir!s}: Remote dir should be absolute (start at /)", ctx
         )
 
-    site = Site(name=name, server_url=server, remote_dir=remote_dir)
+    site = Site(
+        name=name,
+        server=Server(url=server, username=username),
+        remote_dir=remote_dir,
+    )
     try:
         config_file.register_site(site, overwrite=overwrite)
     except KeyError as e:
