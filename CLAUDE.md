@@ -15,7 +15,7 @@ Dependency management is via [uv](https://github.com/astral-sh/uv).
 ```bash
 uv sync                          # create .venv and install deps + dev group
 uv run lm                        # run the CLI
-uv run lm send SOURCE DEST       # send a local file/dir to remote (user@host:/path/)
+uv run lm send SOURCE SITE       # send a local file/dir to a registered site
 uv run pytest                    # run the test suite
 uv run pytest tests/test_core.py::test_rsync_copy   # run a single test
 uv run ruff check                # lint
@@ -29,10 +29,21 @@ Pre-commit runs ruff (import-sort, lint, format) — see `.pre-commit-config.yam
 The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
 `util.py` / `config_file.py` (support).
 
-- **`main.py`** — the `click` command group `cli`. Subcommands: `configure`
-  (create/update config), `register` (track a file for offload), `offload`
-  (WIP — raises `NotImplementedError`), and `send` (the working transfer path,
-  which calls `trio.run(core.send_with_progress, ...)`).
+- **`main.py`** — the `click` command group `cli`. Subcommands: `config create`
+  / `config show` (create or print the config file), `register server` /
+  `register site` (add a named server, or a site on a registered server, to the
+  config), `offload` (WIP — raises `NotImplementedError`), and `send` (the
+  working transfer path: looks up a site and calls
+  `trio.run(core.send_with_progress, ...)` with its `rsync_destination`).
+  - `--config-file` is an option on the root `cli` group only (so it goes before
+    the subcommand: `lm --config-file X config show`). `cli` stores the path on
+    `ctx.obj`, which subcommand contexts inherit.
+  - Commands that need an existing config use the `@pass_config` decorator,
+    which loads it via `util.LongmoveConfig` and passes it as the `config_file`
+    kwarg. `config create` takes the bare path via `@click.pass_obj` instead,
+    since the file may not exist yet.
+  - `-h` works as well as `--help` (`CONTEXT_SETTINGS` on `cli`, inherited by
+    all subcommands).
 
 - **`core.py`** — the rsync engine, fully async under trio.
   - `ProgressData` is a frozen dataclass whose `_LINE_PATTERN` regex parses one
@@ -49,9 +60,20 @@ The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
   byte stream into lines on `\r`/`\n` (rsync uses `\r` for progress updates).
 
 - **`config_file.py`** — `ConfigFile`, a frozen dataclass serialized to TOML via
-  `tomlkit`. Default location comes from `platformdirs.site_config_path`.
-  `path_map` records (local path, remote-relative path) pairs. The
+  `tomlkit`. Default location comes from `platformdirs.user_config_path`. The
   `LONGMOVE_CONFIG` env var (see `constants.py`) overrides the config path.
+  - `Server` (name, url, username) and `Site` (name, server, remote_dir) are
+    frozen dataclasses with `from_serializable_dict` / `to_serializable_dict`.
+  - Servers live in their own `[servers.<name>]` tables and sites in
+    `[sites.<name>]`. The table key is the only place the name is stored, so
+    `to_serializable_dict` omits it and `from_serializable_dict` takes it as a
+    separate argument. A site's table stores only its server's name; `from_toml`
+    loads servers first and resolves each site's server name to the shared
+    `Server` object, so `Site.from_serializable_dict` also takes the servers
+    mapping.
+  - `register_server` / `register_site` add entries (raising `KeyError` on a
+    duplicate name unless `overwrite`). `register_site` requires the site's
+    server to be registered; overwriting a server updates sites that use it.
 
 ## Testing notes
 
@@ -62,11 +84,3 @@ The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
   files for exercising rsync), and `trio_path`.
 - `test_rsync_copy` shells out to a real `rsync`, so it must be installed.
 - CLI commands are tested with `click.testing.CliRunner`.
-
-## Wing IDE
-
-This repo is a Wing project (`longmove.wpr`). See `.claude/CLAUDE.md` and
-`.claude/*.md` for the MCP-tool workflow (analysis/testing/review) and the
-version-control invariants that apply when working here — notably: the user
-initiates commits and reviews, and new tracked files are created with
-`create_tracked_file` rather than `Write`.
