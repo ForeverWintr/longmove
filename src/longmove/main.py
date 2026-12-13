@@ -155,13 +155,6 @@ def site(
 
 
 @cli.command()
-@pass_config
-def offload(config_file: ConfigFile) -> None:
-    """Transfer tracked files to remote"""
-    raise NotImplementedError("WIP")
-
-
-@cli.command()
 @click.argument(
     "source",
     type=click.Path(exists=True, readable=True, resolve_path=True, path_type=Path),
