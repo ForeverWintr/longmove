@@ -72,7 +72,9 @@ def create(config_file: Path) -> None:
 @pass_config
 def show(config_file: ConfigFile) -> None:
     """Print the contents of the longmove config file"""
-    click.echo(config_file.config_location.read_text(), nl=False)
+    path = config_file.config_location
+    click.echo(path)
+    click.echo(path.read_text(), nl=False)
 
 
 @cli.group()
