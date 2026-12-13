@@ -197,6 +197,23 @@ def test_send(
     assert calls == [(str(file.resolve()), "me@fake_url:/a/b/c/", None)]
 
 
+def test_send_integration(source_files: Path, local_site_config: ConfigFile) -> None:
+    """Send a directory with a real rsync, to a site that is actually local (see
+    the local_site_config fixture)."""
+    remote_dir = local_site_config.sites["local"].remote_dir
+
+    runner = CliRunner(catch_exceptions=False)
+    result = runner.invoke(main.cli, ["send", str(source_files), "local"])
+
+    assert result.exit_code == 0, result.output
+    copied = remote_dir / source_files.name
+    assert sorted(p.name for p in copied.iterdir()) == sorted(
+        p.name for p in source_files.iterdir()
+    )
+    for f in source_files.iterdir():
+        assert (copied / f.name).read_text() == f.read_text()
+
+
 def test_send_unknown_site(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, site_config: ConfigFile
 ) -> None:
