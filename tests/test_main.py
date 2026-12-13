@@ -12,42 +12,78 @@ from longmove.config_file import Server
 from longmove.config_file import Site
 
 
-def test_register_site(tmp_path: Path, basic_config: ConfigFile) -> None:
+@pytest.fixture
+def server_config(basic_config: ConfigFile) -> ConfigFile:
+    """basic_config with one server, named myhost, registered."""
+    basic_config.servers["myhost"] = Server("myhost", "fake_url", "me")
+    basic_config.to_file()
+    return basic_config
+
+
+def test_register_site(tmp_path: Path, server_config: ConfigFile) -> None:
     runner = CliRunner(catch_exceptions=False)
 
-    args = "register site test --server fake_url --username me --remote-dir /a/b/c"
+    args = "register site test --server myhost --remote-dir /a/b/c"
 
     result = runner.invoke(main.cli, args.split())
 
     assert result.exit_code == 0, result.output
-    cf = ConfigFile.from_file(basic_config.config_location)
+    cf = ConfigFile.from_file(server_config.config_location)
     assert cf.sites == {
         "test": Site(
             name="test",
-            server=Server(url="fake_url", username="me"),
+            server=Server(name="myhost", url="fake_url", username="me"),
             remote_dir=Path("/a/b/c"),
         )
     }
 
-    args = "register site test --server fake_url --username me --remote-dir a/b/c"
+    args = "register site test --server myhost --remote-dir a/b/c"
 
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 2
 
 
-def test_register_site_existing(tmp_path: Path, basic_config: ConfigFile) -> None:
+def test_register_site_unknown_server(server_config: ConfigFile) -> None:
     runner = CliRunner(catch_exceptions=False)
 
-    args = "register site test --server fake_url -u me --remote-dir /a/b/c"
+    args = "register site test --server nope --remote-dir /a/b/c"
+    result = runner.invoke(main.cli, args.split())
+
+    assert result.exit_code == 2, result.output
+    assert "nope" in result.output
+    assert ConfigFile.from_file(server_config.config_location).sites == {}
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        "register site test --remote-dir /a/b/c",
+        "register site test --server myhost",
+    ],
+)
+def test_register_site_missing_option(server_config: ConfigFile, args: str) -> None:
+    runner = CliRunner(catch_exceptions=False)
+
+    result = runner.invoke(main.cli, args.split())
+
+    assert result.exit_code == 2, result.output
+    assert "Missing option" in result.output
+    assert ConfigFile.from_file(server_config.config_location).sites == {}
+
+
+def test_register_site_existing(tmp_path: Path, server_config: ConfigFile) -> None:
+    runner = CliRunner(catch_exceptions=False)
+
+    args = "register site test --server myhost --remote-dir /a/b/c"
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 0, result.output
 
     # Attempt to register the same site twice fails unless overwrite is passed.
-    args = "register site test --server fake_url2 -u me --remote-dir /a/b/c"
+    args = "register site test --server myhost --remote-dir /a/b/c"
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 2, result.output
 
-    args = "register site test --server fake_url2 -u me --remote-dir /a/b/c --overwrite"
+    args = "register site test --server myhost --remote-dir /a/b/c --overwrite"
     result = runner.invoke(main.cli, args.split())
     assert result.exit_code == 0, result.output
 

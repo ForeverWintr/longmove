@@ -8,7 +8,6 @@ from longmove import constants
 from longmove import core
 from longmove import util
 from longmove.config_file import ConfigFile
-from longmove.config_file import Server
 from longmove.config_file import Site
 from longmove.config_file import get_default_config_path
 
@@ -83,10 +82,15 @@ def register() -> None:
 @register.command()
 @click.pass_context
 @click.argument("name")
-@click.option("-s", "--server", help="Url of server to send to.")
-@click.option("-u", "--username", help="Username on the server.")
 @click.option(
-    "-r", "--remote-dir", help="Absolute path of directory on server.", type=Path
+    "-s", "--server", help="Name of a registered server to send to.", required=True
+)
+@click.option(
+    "-r",
+    "--remote-dir",
+    help="Absolute path of directory on server.",
+    type=Path,
+    required=True,
 )
 @click.option(
     "--overwrite", help="Overwrite an existing site with this name.", is_flag=True
@@ -96,7 +100,6 @@ def site(
     ctx: click.Context,
     name: str,
     server: str,
-    username: str,
     remote_dir: Path,
     overwrite: bool,
     config_file: ConfigFile,
@@ -106,9 +109,12 @@ def site(
             f"{remote_dir!s}: Remote dir should be absolute (start at /)", ctx
         )
 
+    if server not in config_file.servers:
+        raise click.UsageError(f"{server}: No server registered with this name", ctx)
+
     site = Site(
         name=name,
-        server=Server(url=server, username=username),
+        server=config_file.servers[server],
         remote_dir=remote_dir,
     )
     try:

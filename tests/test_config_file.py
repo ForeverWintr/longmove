@@ -4,8 +4,10 @@ import pytest
 
 from longmove import config_file
 
-SERVER = config_file.Server("host.example.com", "user")
-SERVER_DICT = {"url": "host.example.com", "username": "user"}
+SERVER = config_file.Server("myhost", "host.example.com", "user")
+SERVER_DICT = {"name": "myhost", "url": "host.example.com", "username": "user"}
+SERVERS = {"myhost": SERVER}
+SITE_DICT = {"name": "mysite", "server": "myhost", "remote_dir": "/data/files"}
 
 
 def test_server_from_serializable_dict() -> None:
@@ -14,7 +16,7 @@ def test_server_from_serializable_dict() -> None:
     assert server == SERVER
 
 
-@pytest.mark.parametrize("missing", ["url", "username"])
+@pytest.mark.parametrize("missing", ["name", "url", "username"])
 def test_server_from_serializable_dict_missing_key(missing: str) -> None:
     d = dict(SERVER_DICT)
     del d[missing]
@@ -38,22 +40,26 @@ def test_server_serializable_dict_round_trip() -> None:
 
 
 def test_site_from_serializable_dict() -> None:
-    d = {"name": "mysite", "server": SERVER_DICT, "remote_dir": "/data/files"}
-
-    site = config_file.Site.from_serializable_dict(d)
+    site = config_file.Site.from_serializable_dict(SITE_DICT, SERVERS)
 
     assert site == config_file.Site("mysite", SERVER, Path("/data/files"))
-    assert isinstance(site.server, config_file.Server)
     assert isinstance(site.remote_dir, Path)
 
 
 @pytest.mark.parametrize("missing", ["name", "server", "remote_dir"])
 def test_site_from_serializable_dict_missing_key(missing: str) -> None:
-    d = {"name": "mysite", "server": SERVER_DICT, "remote_dir": "/data/files"}
+    d = dict(SITE_DICT)
     del d[missing]
 
     with pytest.raises(KeyError, match=missing):
-        config_file.Site.from_serializable_dict(d)
+        config_file.Site.from_serializable_dict(d, SERVERS)
+
+
+def test_site_from_serializable_dict_unknown_server() -> None:
+    d = dict(SITE_DICT, server="nope")
+
+    with pytest.raises(KeyError, match="nope"):
+        config_file.Site.from_serializable_dict(d, SERVERS)
 
 
 def test_site_to_serializable_dict() -> None:
@@ -61,28 +67,29 @@ def test_site_to_serializable_dict() -> None:
 
     d = site.to_serializable_dict()
 
-    assert d == {
-        "name": "mysite",
-        "server": SERVER_DICT,
-        "remote_dir": "/data/files",
-    }
+    assert d == SITE_DICT
+    assert all(isinstance(v, str) for v in d.values())
 
 
 def test_site_serializable_dict_round_trip() -> None:
     site = config_file.Site("mysite", SERVER, Path("relative/dir"))
 
-    assert config_file.Site.from_serializable_dict(site.to_serializable_dict()) == site
+    assert (
+        config_file.Site.from_serializable_dict(site.to_serializable_dict(), SERVERS)
+        == site
+    )
 
 
 def test_to_from_toml(tmp_path: Path) -> None:
     out = tmp_path / "config.toml"
+    server2 = config_file.Server("host2", "url2", "user2")
     c = config_file.ConfigFile(
         config_location=out,
+        servers={"myhost": SERVER, "host2": server2},
         sites={
             "1": config_file.Site("1", SERVER, Path("dir")),
-            "2": config_file.Site(
-                "2", config_file.Server("url2", "user2"), Path("dir2")
-            ),
+            "2": config_file.Site("2", server2, Path("dir2")),
+            "3": config_file.Site("3", SERVER, Path("dir3")),
         },
     )
 
@@ -90,3 +97,23 @@ def test_to_from_toml(tmp_path: Path) -> None:
 
     c2 = config_file.ConfigFile.from_file(out)
     assert c == c2
+    # Sites sharing a server share the same Server object after loading.
+    assert c2.sites["1"].server is c2.sites["3"].server is c2.servers["myhost"]
+
+
+def test_register_site(tmp_path: Path) -> None:
+    c = config_file.ConfigFile(config_location=tmp_path / "c.toml", servers=SERVERS)
+    site = config_file.Site("mysite", SERVER, Path("/data"))
+
+    c.register_site(site)
+
+    assert c.sites == {"mysite": site}
+
+
+def test_register_site_unregistered_server(tmp_path: Path) -> None:
+    c = config_file.ConfigFile(config_location=tmp_path / "c.toml", servers=SERVERS)
+    other = config_file.Server("other", "url", "user")
+
+    with pytest.raises(KeyError, match="other"):
+        c.register_site(config_file.Site("mysite", other, Path("/data")))
+    assert c.sites == {}
