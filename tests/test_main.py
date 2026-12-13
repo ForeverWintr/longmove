@@ -1,4 +1,3 @@
-import dataclasses
 from pathlib import Path
 
 import pytest
@@ -187,18 +186,3 @@ def test_send_surfaces_rsync_error(
 
     assert result.exit_code != 0
     assert "descriptive msg" in result.output
-
-
-@pytest.mark.skip("wip")
-def test_offload(tmp_path: Path, source_files: Path, basic_config: ConfigFile) -> None:
-    target = tmp_path / "target"
-    target.mkdir()
-
-    conf = dataclasses.replace(basic_config, remote_root=str(target))
-    for f in source_files.iterdir():
-        conf.register(f)
-
-    runner = CliRunner()
-    runner.invoke(main.cli, ["offload"])
-
-    assert 0
