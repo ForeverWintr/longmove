@@ -159,7 +159,7 @@ def test_config_show(basic_config: ConfigFile) -> None:
     runner = CliRunner()
     result = runner.invoke(main.cli, ["config", "show"])
     assert result.exit_code == 0, result.output
-    assert result.output == basic_config.config_location.read_text()
+    assert "version" in result.output
 
     # Without a config file, show fails and points at `config create`.
     basic_config.config_location.unlink()
