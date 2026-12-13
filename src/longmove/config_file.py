@@ -25,11 +25,15 @@ class Server:
     username: str
 
     @classmethod
-    def from_serializable_dict(cls, d: tp.Mapping[str, str]) -> tp.Self:
-        return cls(name=d["name"], url=d["url"], username=d["username"])
+    def from_serializable_dict(cls, name: str, d: tp.Mapping[str, str]) -> tp.Self:
+        """Build a Server from its serialized form. The name isn't part of the
+        serialized form (it's the key of the server's table), so is passed
+        separately."""
+        return cls(name=name, url=d["url"], username=d["username"])
 
     def to_serializable_dict(self) -> dict[str, str]:
-        return {"name": self.name, "url": self.url, "username": self.username}
+        """Serialize, excluding the name."""
+        return {"url": self.url, "username": self.username}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -40,22 +44,24 @@ class Site:
 
     @classmethod
     def from_serializable_dict(
-        cls, d: tp.Mapping[str, str], servers: tp.Mapping[str, Server]
+        cls, name: str, d: tp.Mapping[str, str], servers: tp.Mapping[str, Server]
     ) -> tp.Self:
-        """Build a Site from its serialized form. The serialized form refers to its
-        server by name, which is looked up in servers."""
+        """Build a Site from its serialized form. The name isn't part of the
+        serialized form (it's the key of the site's table), so is passed separately.
+        The serialized form refers to its server by name, which is looked up in
+        servers."""
         server_name = d["server"]
         if server_name not in servers:
-            raise KeyError(f"Site {d['name']} refers to unknown server {server_name}")
+            raise KeyError(f"Site {name} refers to unknown server {server_name}")
         return cls(
-            name=d["name"],
+            name=name,
             server=servers[server_name],
             remote_dir=Path(d["remote_dir"]),
         )
 
     def to_serializable_dict(self) -> dict[str, str]:
+        """Serialize, excluding the name."""
         return {
-            "name": self.name,
             "server": self.server.name,
             "remote_dir": str(self.remote_dir),
         }
@@ -75,12 +81,12 @@ class ConfigFile:
         # Although d['servers'] and d['sites'] appear to be dicts, they are actually
         # toml table objects.
         servers = {
-            k: Server.from_serializable_dict(v)
+            k: Server.from_serializable_dict(k, v)
             for k, v in dict(d.get("servers", {})).items()
         }
         d["servers"] = servers
         d["sites"] = {
-            k: Site.from_serializable_dict(v, servers)
+            k: Site.from_serializable_dict(k, v, servers)
             for k, v in dict(d.get("sites", {})).items()
         }
         return cls(**d)

@@ -63,10 +63,13 @@ The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
   `LONGMOVE_CONFIG` env var (see `constants.py`) overrides the config path.
   - `Server` (name, url, username) and `Site` (name, server, remote_dir) are
     frozen dataclasses with `from_serializable_dict` / `to_serializable_dict`.
-  - Servers live in their own `[servers.<name>]` tables; a site's table stores
-    only its server's name. `from_toml` loads servers first and resolves each
-    site's server name to the shared `Server` object, so
-    `Site.from_serializable_dict` takes the servers mapping as an argument.
+  - Servers live in their own `[servers.<name>]` tables and sites in
+    `[sites.<name>]`. The table key is the only place the name is stored, so
+    `to_serializable_dict` omits it and `from_serializable_dict` takes it as a
+    separate argument. A site's table stores only its server's name; `from_toml`
+    loads servers first and resolves each site's server name to the shared
+    `Server` object, so `Site.from_serializable_dict` also takes the servers
+    mapping.
   - `register_server` / `register_site` add entries (raising `KeyError` on a
     duplicate name unless `overwrite`). `register_site` requires the site's
     server to be registered; overwriting a server updates sites that use it.

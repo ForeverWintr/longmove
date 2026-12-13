@@ -5,24 +5,24 @@ import pytest
 from longmove import config_file
 
 SERVER = config_file.Server("myhost", "host.example.com", "user")
-SERVER_DICT = {"name": "myhost", "url": "host.example.com", "username": "user"}
+SERVER_DICT = {"url": "host.example.com", "username": "user"}
 SERVERS = {"myhost": SERVER}
-SITE_DICT = {"name": "mysite", "server": "myhost", "remote_dir": "/data/files"}
+SITE_DICT = {"server": "myhost", "remote_dir": "/data/files"}
 
 
 def test_server_from_serializable_dict() -> None:
-    server = config_file.Server.from_serializable_dict(SERVER_DICT)
+    server = config_file.Server.from_serializable_dict("myhost", SERVER_DICT)
 
     assert server == SERVER
 
 
-@pytest.mark.parametrize("missing", ["name", "url", "username"])
+@pytest.mark.parametrize("missing", ["url", "username"])
 def test_server_from_serializable_dict_missing_key(missing: str) -> None:
     d = dict(SERVER_DICT)
     del d[missing]
 
     with pytest.raises(KeyError, match=missing):
-        config_file.Server.from_serializable_dict(d)
+        config_file.Server.from_serializable_dict("myhost", d)
 
 
 def test_server_to_serializable_dict() -> None:
@@ -34,32 +34,34 @@ def test_server_to_serializable_dict() -> None:
 
 def test_server_serializable_dict_round_trip() -> None:
     assert (
-        config_file.Server.from_serializable_dict(SERVER.to_serializable_dict())
+        config_file.Server.from_serializable_dict(
+            SERVER.name, SERVER.to_serializable_dict()
+        )
         == SERVER
     )
 
 
 def test_site_from_serializable_dict() -> None:
-    site = config_file.Site.from_serializable_dict(SITE_DICT, SERVERS)
+    site = config_file.Site.from_serializable_dict("mysite", SITE_DICT, SERVERS)
 
     assert site == config_file.Site("mysite", SERVER, Path("/data/files"))
     assert isinstance(site.remote_dir, Path)
 
 
-@pytest.mark.parametrize("missing", ["name", "server", "remote_dir"])
+@pytest.mark.parametrize("missing", ["server", "remote_dir"])
 def test_site_from_serializable_dict_missing_key(missing: str) -> None:
     d = dict(SITE_DICT)
     del d[missing]
 
     with pytest.raises(KeyError, match=missing):
-        config_file.Site.from_serializable_dict(d, SERVERS)
+        config_file.Site.from_serializable_dict("mysite", d, SERVERS)
 
 
 def test_site_from_serializable_dict_unknown_server() -> None:
     d = dict(SITE_DICT, server="nope")
 
     with pytest.raises(KeyError, match="nope"):
-        config_file.Site.from_serializable_dict(d, SERVERS)
+        config_file.Site.from_serializable_dict("mysite", d, SERVERS)
 
 
 def test_site_to_serializable_dict() -> None:
@@ -75,7 +77,9 @@ def test_site_serializable_dict_round_trip() -> None:
     site = config_file.Site("mysite", SERVER, Path("relative/dir"))
 
     assert (
-        config_file.Site.from_serializable_dict(site.to_serializable_dict(), SERVERS)
+        config_file.Site.from_serializable_dict(
+            site.name, site.to_serializable_dict(), SERVERS
+        )
         == site
     )
 
@@ -99,6 +103,26 @@ def test_to_from_toml(tmp_path: Path) -> None:
     assert c == c2
     # Sites sharing a server share the same Server object after loading.
     assert c2.sites["1"].server is c2.sites["3"].server is c2.servers["myhost"]
+
+
+def test_from_toml_names_from_table_keys(tmp_path: Path) -> None:
+    toml = """version = 1
+
+[servers.myhost]
+url = "host.example.com"
+username = "user"
+
+[sites.mysite]
+server = "myhost"
+remote_dir = "/data/files"
+"""
+
+    c = config_file.ConfigFile.from_toml(toml, config_location=tmp_path / "c.toml")
+
+    assert c.servers == SERVERS
+    assert c.sites == {
+        "mysite": config_file.Site("mysite", SERVER, Path("/data/files"))
+    }
 
 
 def test_register_site(tmp_path: Path) -> None:
