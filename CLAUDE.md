@@ -15,7 +15,7 @@ Dependency management is via [uv](https://github.com/astral-sh/uv).
 ```bash
 uv sync                          # create .venv and install deps + dev group
 uv run lm                        # run the CLI
-uv run lm send SOURCE DEST       # send a local file/dir to remote (user@host:/path/)
+uv run lm send SOURCE SITE       # send a local file/dir to a registered site
 uv run pytest                    # run the test suite
 uv run pytest tests/test_core.py::test_rsync_copy   # run a single test
 uv run ruff check                # lint
@@ -33,7 +33,8 @@ The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
   / `config show` (create or print the config file), `register server` /
   `register site` (add a named server, or a site on a registered server, to the
   config), `offload` (WIP — raises `NotImplementedError`), and `send` (the
-  working transfer path, which calls `trio.run(core.send_with_progress, ...)`).
+  working transfer path: looks up a site and calls
+  `trio.run(core.send_with_progress, ...)` with its `rsync_destination`).
   - `--config-file` is an option on the root `cli` group only (so it goes before
     the subcommand: `lm --config-file X config show`). `cli` stores the path on
     `ctx.obj`, which subcommand contexts inherit.

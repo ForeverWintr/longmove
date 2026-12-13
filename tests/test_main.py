@@ -167,8 +167,56 @@ def test_config_show(basic_config: ConfigFile) -> None:
     assert "config create" in result.output
 
 
+@pytest.fixture
+def site_config(server_config: ConfigFile) -> ConfigFile:
+    """server_config with one site, named mysite, on myhost registered."""
+    site = Site("mysite", server_config.servers["myhost"], Path("/a/b/c"))
+    server_config.register_site(site)
+    server_config.to_file()
+    return server_config
+
+
+def test_send(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, site_config: ConfigFile
+) -> None:
+    """send passes the site's rsync destination to the transfer."""
+    calls = []
+
+    async def fake_send(*args: object) -> None:
+        calls.append(args)
+
+    monkeypatch.setattr(core, "send_with_progress", fake_send)
+
+    file = tmp_path / "test.txt"
+    file.write_text("")
+
+    runner = CliRunner(catch_exceptions=False)
+    result = runner.invoke(main.cli, ["send", str(file), "mysite"])
+
+    assert result.exit_code == 0, result.output
+    assert calls == [(str(file.resolve()), "me@fake_url:/a/b/c/", None)]
+
+
+def test_send_unknown_site(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, site_config: ConfigFile
+) -> None:
+    async def fake_send(*args: object) -> None:
+        raise AssertionError("should not be called")
+
+    monkeypatch.setattr(core, "send_with_progress", fake_send)
+
+    file = tmp_path / "test.txt"
+    file.write_text("")
+
+    runner = CliRunner(catch_exceptions=False)
+    result = runner.invoke(main.cli, ["send", str(file), "nope"])
+
+    assert result.exit_code == 2, result.output
+    assert "nope" in result.output
+
+
 def test_send_surfaces_rsync_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, site_config: ConfigFile
 ) -> None:
     """An RsyncError from the transfer is reported as a clean CLI error, not a
     traceback."""
@@ -182,7 +230,7 @@ def test_send_surfaces_rsync_error(
     file.write_text("")
 
     runner = CliRunner()
-    result = runner.invoke(main.cli, ["send", str(file), "dest"])
+    result = runner.invoke(main.cli, ["send", str(file), "mysite"])
 
     assert result.exit_code != 0
     assert "descriptive msg" in result.output

@@ -64,6 +64,12 @@ def test_site_from_serializable_dict_unknown_server() -> None:
         config_file.Site.from_serializable_dict("mysite", d, SERVERS)
 
 
+def test_site_rsync_destination() -> None:
+    site = config_file.Site("mysite", SERVER, Path("/data/files"))
+
+    assert site.rsync_destination == "user@host.example.com:/data/files/"
+
+
 def test_site_to_serializable_dict() -> None:
     site = config_file.Site("mysite", SERVER, Path("/data/files"))
 

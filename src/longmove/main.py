@@ -155,18 +155,30 @@ def site(
 
 
 @cli.command()
+@click.pass_context
 @click.argument(
     "source",
     type=click.Path(exists=True, readable=True, resolve_path=True, path_type=Path),
 )
-@click.argument("dest")
+@click.argument("site")
 @click.option(
     "--rate-limit", help="Limit transfer rate. Passed to rsync's bwlimit argument"
 )
-def send(source: Path, dest: str, rate_limit: str | None) -> None:
-    """Send the specified local file SOURCE to the specified destination DEST. DEST is a
-    remote destination, e.g: username@server:/path/to/dir/
+@pass_config
+def send(
+    ctx: click.Context,
+    source: Path,
+    site: str,
+    rate_limit: str | None,
+    config_file: ConfigFile,
+) -> None:
+    """Send the local file or directory SOURCE to the remote dir of the registered
+    site SITE.
     """
+    if site not in config_file.sites:
+        raise click.UsageError(f"{site}: No site registered with this name", ctx)
+    dest = config_file.sites[site].rsync_destination
+
     try:
         trio.run(core.send_with_progress, str(source), dest, rate_limit)
     except util.RsyncError as e:

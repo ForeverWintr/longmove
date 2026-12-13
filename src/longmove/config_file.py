@@ -59,6 +59,13 @@ class Site:
             remote_dir=Path(d["remote_dir"]),
         )
 
+    @property
+    def rsync_destination(self) -> str:
+        """The site's remote dir as an rsync destination, e.g.
+        user@host:/path/to/dir/. The trailing slash makes rsync copy into the
+        directory."""
+        return f"{self.server.username}@{self.server.url}:{self.remote_dir}/"
+
     def to_serializable_dict(self) -> dict[str, str]:
         """Serialize, excluding the name."""
         return {
