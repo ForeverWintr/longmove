@@ -117,3 +117,34 @@ def test_register_site_unregistered_server(tmp_path: Path) -> None:
     with pytest.raises(KeyError, match="other"):
         c.register_site(config_file.Site("mysite", other, Path("/data")))
     assert c.sites == {}
+
+
+def test_register_server(tmp_path: Path) -> None:
+    c = config_file.ConfigFile(config_location=tmp_path / "c.toml")
+
+    c.register_server(SERVER)
+
+    assert c.servers == {"myhost": SERVER}
+
+    with pytest.raises(KeyError, match="myhost"):
+        c.register_server(config_file.Server("myhost", "url2", "user2"))
+    assert c.servers == {"myhost": SERVER}
+
+
+def test_register_server_overwrite_updates_sites(tmp_path: Path) -> None:
+    other = config_file.Server("other", "url", "user")
+    c = config_file.ConfigFile(
+        config_location=tmp_path / "c.toml",
+        servers={"myhost": SERVER, "other": other},
+        sites={
+            "a": config_file.Site("a", SERVER, Path("/a")),
+            "b": config_file.Site("b", other, Path("/b")),
+        },
+    )
+    new = config_file.Server("myhost", "newurl", "newuser")
+
+    c.register_server(new, overwrite=True)
+
+    assert c.servers["myhost"] == new
+    assert c.sites["a"] == config_file.Site("a", new, Path("/a"))
+    assert c.sites["b"] == config_file.Site("b", other, Path("/b"))

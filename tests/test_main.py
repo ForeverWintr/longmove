@@ -12,6 +12,55 @@ from longmove.config_file import Server
 from longmove.config_file import Site
 
 
+def test_register_server(basic_config: ConfigFile) -> None:
+    runner = CliRunner(catch_exceptions=False)
+
+    args = "register server myhost --url host.example.com --username me"
+    result = runner.invoke(main.cli, args.split())
+
+    assert result.exit_code == 0, result.output
+    cf = ConfigFile.from_file(basic_config.config_location)
+    assert cf.servers == {"myhost": Server("myhost", "host.example.com", "me")}
+
+
+def test_register_server_existing(basic_config: ConfigFile) -> None:
+    runner = CliRunner(catch_exceptions=False)
+
+    args = "register server myhost --url host.example.com -u me"
+    result = runner.invoke(main.cli, args.split())
+    assert result.exit_code == 0, result.output
+
+    # Registering the same server twice fails unless overwrite is passed.
+    args = "register server myhost --url other.example.com -u me"
+    result = runner.invoke(main.cli, args.split())
+    assert result.exit_code == 2, result.output
+    cf = ConfigFile.from_file(basic_config.config_location)
+    assert cf.servers["myhost"].url == "host.example.com"
+
+    args = "register server myhost --url other.example.com -u me --overwrite"
+    result = runner.invoke(main.cli, args.split())
+    assert result.exit_code == 0, result.output
+    cf = ConfigFile.from_file(basic_config.config_location)
+    assert cf.servers["myhost"].url == "other.example.com"
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        "register server myhost --username me",
+        "register server myhost --url host.example.com",
+    ],
+)
+def test_register_server_missing_option(basic_config: ConfigFile, args: str) -> None:
+    runner = CliRunner(catch_exceptions=False)
+
+    result = runner.invoke(main.cli, args.split())
+
+    assert result.exit_code == 2, result.output
+    assert "Missing option" in result.output
+    assert ConfigFile.from_file(basic_config.config_location).servers == {}
+
+
 @pytest.fixture
 def server_config(basic_config: ConfigFile) -> ConfigFile:
     """basic_config with one server, named myhost, registered."""

@@ -100,10 +100,23 @@ class ConfigFile:
     def to_file(self) -> None:
         self.config_location.write_text(self.to_toml())
 
+    def register_server(self, server: Server, overwrite: bool = False) -> None:
+        """Add the given server to the config. When overwriting an existing server,
+        sites that use it are updated to refer to the new one."""
+        if not overwrite and server.name in self.servers:
+            raise KeyError(f"{server.name} already exists. Pass overwrite to overwrite")
+
+        self.servers[server.name] = server
+        for name, site in self.sites.items():
+            if site.server.name == server.name:
+                self.sites[name] = dataclasses.replace(site, server=server)
+
     def register_site(self, site: Site, overwrite: bool = False) -> None:
         """Add the given site to the config"""
         if not overwrite and site.name in self.sites:
             raise KeyError(f"{site.name} already exists. Pass overwrite to overwrite")
+
         if self.servers.get(site.server.name) != site.server:
             raise KeyError(f"Server {site.server.name} is not registered")
+
         self.sites[site.name] = site

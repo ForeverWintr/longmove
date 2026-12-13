@@ -8,6 +8,7 @@ from longmove import constants
 from longmove import core
 from longmove import util
 from longmove.config_file import ConfigFile
+from longmove.config_file import Server
 from longmove.config_file import Site
 from longmove.config_file import get_default_config_path
 
@@ -76,7 +77,32 @@ def show(config_file: ConfigFile) -> None:
 
 @cli.group()
 def register() -> None:
-    """Add a site, directory, or file."""
+    """Add a server, site, directory, or file."""
+
+
+@register.command()
+@click.argument("name")
+@click.option("--url", help="Url (hostname) of the server.", required=True)
+@click.option("-u", "--username", help="Username on the server.", required=True)
+@click.option(
+    "--overwrite", help="Overwrite an existing server with this name.", is_flag=True
+)
+@pass_config
+def server(
+    name: str,
+    url: str,
+    username: str,
+    overwrite: bool,
+    config_file: ConfigFile,
+):
+    server = Server(name=name, url=url, username=username)
+    try:
+        config_file.register_server(server, overwrite=overwrite)
+    except KeyError as e:
+        raise click.UsageError(e) from e
+
+    config_file.to_file()
+    click.echo(f"Added {server.name} to {config_file.config_location!s}", err=True)
 
 
 @register.command()

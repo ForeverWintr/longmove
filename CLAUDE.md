@@ -30,10 +30,10 @@ The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
 `util.py` / `config_file.py` (support).
 
 - **`main.py`** — the `click` command group `cli`. Subcommands: `config create`
-  / `config show` (create or print the config file), `register site` (add a
-  site to the config), `offload` (WIP — raises `NotImplementedError`), and
-  `send` (the working transfer path, which calls
-  `trio.run(core.send_with_progress, ...)`).
+  / `config show` (create or print the config file), `register server` /
+  `register site` (add a named server, or a site on a registered server, to the
+  config), `offload` (WIP — raises `NotImplementedError`), and `send` (the
+  working transfer path, which calls `trio.run(core.send_with_progress, ...)`).
   - `--config-file` is an option on the root `cli` group only (so it goes before
     the subcommand: `lm --config-file X config show`). `cli` stores the path on
     `ctx.obj`, which subcommand contexts inherit.
@@ -59,9 +59,17 @@ The dependency flow is `main.py` (CLI) → `core.py` (transfer engine) →
   byte stream into lines on `\r`/`\n` (rsync uses `\r` for progress updates).
 
 - **`config_file.py`** — `ConfigFile`, a frozen dataclass serialized to TOML via
-  `tomlkit`. Default location comes from `platformdirs.site_config_path`.
-  `path_map` records (local path, remote-relative path) pairs. The
+  `tomlkit`. Default location comes from `platformdirs.user_config_path`. The
   `LONGMOVE_CONFIG` env var (see `constants.py`) overrides the config path.
+  - `Server` (name, url, username) and `Site` (name, server, remote_dir) are
+    frozen dataclasses with `from_serializable_dict` / `to_serializable_dict`.
+  - Servers live in their own `[servers.<name>]` tables; a site's table stores
+    only its server's name. `from_toml` loads servers first and resolves each
+    site's server name to the shared `Server` object, so
+    `Site.from_serializable_dict` takes the servers mapping as an argument.
+  - `register_server` / `register_site` add entries (raising `KeyError` on a
+    duplicate name unless `overwrite`). `register_site` requires the site's
+    server to be registered; overwriting a server updates sites that use it.
 
 ## Testing notes
 
